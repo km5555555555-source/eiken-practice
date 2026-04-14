@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aさん交渉練習アプリ（スタンドアロン版）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Sans','Yu Gothic',sans-serif;font-size:14px;background:#f4f6fa;color:#1a1a2e;min-height:100vh}
+.app{max-width:820px;margin:0 auto;padding:16px}
+.header{background:linear-gradient(135deg,#1F497D,#2E74B5);color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.header-title{font-size:17px;font-weight:700}
+.header-sub{font-size:11px;opacity:.8;margin-top:2px}
+.badge-grad{background:rgba(255,255,255,.18);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.score-panel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.sc{background:#fff;border-radius:8px;padding:9px 10px;text-align:center;border:0.5px solid #e0e4ec}
+.sc .slabel{font-size:10px;color:#888;margin-bottom:3px}
+.sc .sval{font-size:20px;font-weight:700;color:#1F497D}
+.progress-area{margin-bottom:12px}
+.progress-label{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:4px}
+.progress-track{height:6px;background:#e0e4ec;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#1F497D,#2E74B5);border-radius:3px;transition:.5s}
+.result-panel{display:none;background:#fff;border-radius:12px;border:2px solid #27ae60;padding:18px;margin-bottom:14px}
+.result-panel.show{display:block}
+.result-panel h2{font-size:17px;font-weight:700;color:#1F497D;margin-bottom:10px}
+.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.result-item{background:#f5f7fa;border-radius:8px;padding:9px 12px}
+.result-item .rlabel{font-size:10px;color:#888;margin-bottom:3px}
+.result-item .rval{font-size:17px;font-weight:700}
+.rval.pass{color:#27ae60}.rval.warn{color:#e8a21a}.rval.fail{color:#e74c3c}
+.judgment-box{border-radius:10px;padding:12px 16px;text-align:center;margin-bottom:10px}
+.judgment-box.grad{background:#EBF5EB;border:1.5px solid #27ae60}
+.judgment-box.cond{background:#FFF8E6;border:1.5px solid #e8a21a}
+.judgment-box.retry{background:#FEEEEE;border:1.5px solid #e74c3c}
+.judgment-box h3{font-size:16px;font-weight:700;margin-bottom:4px}
+.fb-section{margin-bottom:8px}
+.fb-label{font-size:11px;font-weight:600;margin-bottom:3px}
+.fb-text{font-size:12px;line-height:1.8;background:#f8f9fc;border-radius:6px;padding:10px 12px;white-space:pre-wrap}
+.scenario-bar{background:#fff;border-radius:10px;padding:12px 16px;margin-bottom:12px;border:0.5px solid #e0e4ec}
+.sbar-title{font-size:12px;font-weight:600;color:#555;margin-bottom:7px}
+.chain-sel{display:flex;gap:8px;margin-bottom:8px}
+.chain-btn{flex:1;padding:7px;border-radius:8px;border:1.5px solid #e0e4ec;background:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+.chain-btn.active.kumon{border-color:#e67e22;background:#FFF5EB;color:#b05000}
+.chain-btn.active.meiko{border-color:#2E74B5;background:#EBF3FB;color:#1F497D}
+.scenario-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.sc-btn{padding:5px 11px;border:0.5px solid #c0cde0;border-radius:20px;background:#f8f9fc;font-size:12px;cursor:pointer;transition:.15s;font-family:inherit}
+.sc-btn:hover{background:#EBF3FB;border-color:#2E74B5}
+.sc-btn.active{background:#1F497D;color:#fff;border-color:#1F497D}
+.status-bar{background:#fff;border-radius:10px;padding:9px 14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;border:0.5px solid #e0e4ec;font-size:12px}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sdot.ready{background:#27ae60;animation:pulse 2s infinite}
+.sdot.wait{background:#d0d0d0}
+.sdot.active{background:#e8a21a;animation:pulse .9s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hint-bar{background:#EEEDFE;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#26215C;border:0.5px solid #AFA9EC;display:none}
+.hint-bar.show{display:block}
+.chat{background:#fff;border-radius:10px;border:0.5px solid #e0e4ec;overflow:hidden;margin-bottom:10px}
+.chat-body{height:330px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.av.ai{background:#EBF3FB;color:#1F497D}
+.av.user{background:#1F497D;color:#fff}
+.bubble{max-width:76%;padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.75}
+.bubble.ai{background:#f5f7fa;border:0.5px solid #e4e8f0;border-radius:4px 12px 12px 12px}
+.bubble.user{background:#1F497D;color:#fff;border-radius:12px 4px 12px 12px}
+.bubble.sys{background:#FFF8E6;border:0.5px solid #f0d870;color:#6b5000;border-radius:8px;font-size:12px;text-align:center;max-width:92%;margin:0 auto}
+.bubble.eval{background:#f0f7ff;border:1px solid #b3d4f5;border-radius:8px;font-size:12px;line-height:1.8;max-width:92%;margin:0 auto}
+.typing span{display:inline-block;width:5px;height:5px;background:#aaa;border-radius:50%;margin:0 2px;animation:b .8s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.input-area{display:flex;gap:8px;padding:9px 11px;border-top:0.5px solid #e0e4ec;background:#fafbfc}
+textarea{flex:1;padding:9px 12px;border:0.5px solid #c0cde0;border-radius:8px;font-size:13px;font-family:inherit;resize:none;height:50px;background:#fff;line-height:1.5}
+textarea:focus{outline:none;border-color:#2E74B5}
+textarea:disabled{background:#f0f0f0;color:#aaa}
+.send-btn{padding:0 16px;background:#1F497D;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;min-width:56px}
+.send-btn:hover:not(:disabled){background:#2E74B5}
+.send-btn:disabled{background:#ccc;cursor:not-allowed}
+.session-count{font-size:11px;color:#888;text-align:right;margin-bottom:8px}
+.bottom-controls{display:flex;gap:7px;flex-wrap:wrap}
+.ctrl-btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:0.5px solid;font-family:inherit;transition:.15s}
+.ctrl-btn.hint{background:#fff;border-color:#534AB7;color:#534AB7}
+.ctrl-btn.hint:hover{background:#EEEDFE}
+.ctrl-btn.ev{background:#fff;border-color:#27ae60;color:#27ae60}
+.ctrl-btn.ev:hover{background:#EBF5EB}
+.ctrl-btn.restart{background:#1F497D;color:#fff;border-color:#1F497D}
+.ctrl-btn.restart:hover{background:#2E74B5}
+.ctrl-btn:disabled{opacity:.4;cursor:not-allowed}
+.goal-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:11px;padding:2px 9px;border-radius:12px;font-weight:600}
+.chip.on{background:#EBF5EB;color:#27ae60;border:0.5px solid #27ae60}
+.chip.off{background:#f0f0f0;color:#aaa;border:0.5px solid #ddd}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">Aさん 交渉練習アプリ <span style="font-size:11px;opacity:.7;font-weight:400">スタンドアロン版</span></div>
+      <div class="header-sub">英検パートナー塾候補への初回アウトバウンドコール練習</div>
+    </div>
+    <div class="badge-grad" id="grad-badge">🎓 未卒業</div>
+  </div>
+
+  <div class="score-panel">
+    <div class="sc"><div class="slabel">知識 A</div><div class="sval" id="score-a">-</div></div>
+    <div class="sc"><div class="slabel">スクリプト B</div><div class="sval" id="score-b">-</div></div>
+    <div class="sc"><div class="slabel">遂行 C</div><div class="sval" id="score-c">-</div></div>
+    <div class="sc"><div class="slabel">ゴール D</div><div class="sval" id="score-d">-</div></div>
+  </div>
+
+  <div class="progress-area">
+    <div class="progress-label"><span>卒業まで（90点以上で卒業）</span><span id="progress-text">0 / 90点</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="result-panel" id="result-panel"></div>
+
+  <div class="scenario-bar">
+    <div class="sbar-title">シナリオ選択</div>
+    <div class="chain-sel">
+      <button class="chain-btn active kumon" id="btn-kumon" onclick="setChain('kumon')">公文式</button>
+      <button class="chain-btn meiko" id="btn-meiko" onclick="setChain('meiko')">明光義塾</button>
+    </div>
+    <div class="scenario-buttons">
+      <button class="sc-btn active" id="sc-0" onclick="setScenario(0)">受付（担当者不在）</button>
+      <button class="sc-btn" id="sc-1" onclick="setScenario(1)">教室長（前向き）</button>
+      <button class="sc-btn" id="sc-2" onclick="setScenario(2)">教室長（忙しい・拒否気味）</button>
+      <button class="sc-btn" id="sc-3" onclick="setScenario(3)">教室長（本部確認型）</button>
+      <button class="sc-btn" id="sc-4" onclick="setScenario(4)">即拒否（強い拒絶）</button>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="sdot wait" id="sdot"></div>
+    <span id="stext">シナリオを選んで「開始」を押してください</span>
+    <div class="goal-chips" id="goal-chips" style="margin-left:auto">
+      <span class="chip off" id="chip-a">A</span>
+      <span class="chip off" id="chip-b">B★</span>
+      <span class="chip off" id="chip-c">C</span>
+      <span class="chip off" id="chip-d">D</span>
+    </div>
+  </div>
+
+  <div class="hint-bar" id="hint-bar"></div>
+
+  <div class="chat">
+    <div class="chat-body" id="chat-body">
+      <div class="msg"><div class="bubble sys">シナリオを選んで「開始」ボタンを押してください。<br>実際のコールと同じように日本語で話しかけてください。</div></div>
+    </div>
+    <div class="input-area">
+      <textarea id="user-input" placeholder="ここに話す内容を入力してEnterまたは送信ボタンを押してください…" disabled></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMsg()" disabled>送信</button>
+    </div>
+  </div>
+
+  <div class="session-count" id="session-count">練習回数：0回</div>
+
+  <div class="bottom-controls">
+    <button class="ctrl-btn hint" onclick="showHint()" id="hint-btn" disabled>💡 ヒント</button>
+    <button class="ctrl-btn ev" onclick="evaluate()" id="eval-btn" disabled>📊 評価する</button>
+    <button class="ctrl-btn restart" onclick="startSession()">▶ 開始 / 再開</button>
+  </div>
+</div>
+
+<script>
+// =============================================
+//  STATE
+// =============================================
+let chain = 'kumon';
+let scenarioIdx = 0;
+let sessionActive = false;
+let sessionCount = 0;
+let bestTotal = 0;
+let turnCount = 0;
+
+// Tracked behaviors for scoring
+let track = {
+  introduced: false,      // 英検協会と名乗った
+  askedConsent: false,    // 時間をもらえるか聞いた
+  askedName: false,       // 相手の名前・役割を確認した
+  mentionedPolicy: false, // 本部方針を伝えた
+  explained67: false,     // 6・7級を説明した
+  explainedPartner: false,// パートナー制度を説明した
+  triedEmail: false,      // メールアドレスを聞いた
+  gotEmail: false,        // メールアドレスを取得できた
+  triedNextContact: false,// 次の担当者を聞いた
+  gotNextContact: false,  // 次の担当者連絡先を取得
+  triedDecision: false,   // 意思決定プロセスを聞いた
+  gotDecision: false,     // 意思決定情報を取得
+  handledRejection: false,// 拒否に対し適切に対処した
+  usedMailPivot: false,   // 「後でいい」をメール転換した
+  mentionedFee: false,    // 費用について説明した（無料）
+  usedChainFact: false,   // チェーン固有の事実を使った
+  properClose: false,     // 適切にクロージングした
+  askedReasonOnReject:false, // 拒否理由を聞いた
+};
+
+// Scenario conversation state
+let convState = 'start';   // conversation phase
+let rejectionCount = 0;
+let emailGiven = false;
+let nextContactGiven = false;
+let decisionGiven = false;
+let positiveSignalCount = 0;
+let agentApproachQuality = 0; // rolling measure: good +1, bad -1
+
+// =============================================
+//  CHAIN & SCENARIO DATA
+// =============================================
+const chainInfo = {
+  kumon:{ name:'公文式', branch:'○○公文式教室', role:'先生',
+    fact:'年長・小学生の英検3〜5級合格者の4割以上がKUMON英語経験者です（2024年調査）',
+    factKw:['公文','KUMON','kumon','4割','経験者'] },
+  meiko:{ name:'明光義塾', branch:'○○明光義塾', role:'先生',
+    fact:'明光義塾様は令和3年度から4年連続で日本英語検定協会賞を受賞されています',
+    factKw:['明光','協会賞','4年','受賞'] }
+};
+
+const personas = [
+  { name:'山田', title:'受付',   tone:'neutral',   openness:0.4, key:'reception' },
+  { name:'鈴木', title:'教室長', tone:'positive',   openness:0.9, key:'positive'  },
+  { name:'田中', title:'教室長', tone:'busy',       openness:0.3, key:'busy'      },
+  { name:'佐藤', title:'教室長', tone:'cautious',   openness:0.5, key:'cautious'  },
+  { name:'高橋', title:'教室長', tone:'hostile',    openness:0.1, key:'hostile'   }
+];
+
+// =============================================
+//  RESPONSE DATABASE
+// Each entry: { match: [keywords], state: 'any'|state, resp: fn|string, nextState, effect:{} }
+// =============================================
+function sc(){ return personas[scenarioIdx]; }
+function ci(){ return chainInfo[chain]; }
+
+// Keyword matching helpers
+function has(text,...kws){ return kws.some(k=>text.includes(k)); }
+function hasAll(text,...kws){ return kws.every(k=>text.includes(k)); }
+
+// =============================================
+//  MAIN RESPONSE ENGINE
+// =============================================
+function getResponse(userText) {
+  const t = userText;
+  const tone = sc().tone;
+  const p = sc();
+  const c = ci();
+  const phase = convState;
+
+  // --- DETECT USER BEHAVIORS ---
+  if(has(t,'英検協会','日本英語検定','公益財団')) track.introduced = true;
+  if(has(t,'よろしいでしょうか','よろしいですか','お時間','2分','3分','少し')) track.askedConsent = true;
+  if(has(t,'お名前','ご担当','どなた','どちら様')) track.askedName = true;
+  if(has(t,'本部','方針','推奨','チェーン')) track.mentionedPolicy = true;
+  if(has(t,'6級','7級','新設','CBT','1500','1000','小学生向け')) track.explained67 = true;
+  if(has(t,'パートナー','パートナー塾','制度','申請')) track.explainedPartner = true;
+  if(has(t,'メール','mail','アドレス','メールアドレス')) track.triedEmail = true;
+  if(has(t,'メール','mail','アドレス') && has(t,'お教え','いただけ','教えて','送らせ')) track.triedEmail = true;
+  if(has(t,'ご担当','担当者','教室長','責任者','次回') && has(t,'連絡','電話','メール','ご紹介')) track.triedNextContact = true;
+  if(has(t,'判断','意思決定','どなたが','どのように決','プロセス','ステップ','どのような流れ')) track.triedDecision = true;
+  if(has(t,'無料','費用','コスト','お金','かかりません')) track.mentionedFee = true;
+  if(has(t,'失礼','ありがとうございました','よろしくお願い') && phase !== 'start') track.properClose = true;
+  if(has(t,'理由','なぜ','どのような点','どんな理由')) track.askedReasonOnReject = true;
+  if(c.factKw.some(k=>t.includes(k))) track.usedChainFact = true;
+
+  // --- DETERMINE RESPONSE ---
+
+  // === PHASE: start ===
+  if(phase === 'start') {
+    convState = 'intro';
+    agentApproachQuality = 0;
+    return opening();
+  }
+
+  // === HOSTILE scenario: immediate rejection path ===
+  if(tone === 'hostile') return hostileFlow(t);
+
+  // === BUSY scenario ===
+  if(tone === 'busy') return busyFlow(t);
+
+  // === RECEPTION scenario ===
+  if(tone === 'neutral' && p.key === 'reception') return receptionFlow(t);
+
+  // === CAUTIOUS scenario ===
+  if(tone === 'cautious') return cautiousFlow(t);
+
+  // === POSITIVE scenario ===
+  return positiveFlow(t);
+}
+
+function opening(){
+  const p = sc(); const c = ci();
+  return `はい、${c.branch}でございます。`;
+}
+
+// =============================================
+//  FLOW FUNCTIONS PER SCENARIO TYPE
+// =============================================
+
+function positiveFlow(t){
+  const p = sc(); const c = ci();
+  const phase = convState;
+
+  // No intro → nudge
+  if(!track.introduced && turnCount > 0){
+    return 'あのー、どちら様でしょうか？';
+  }
+
+  // Intro but no consent asked yet
+  if(track.introduced && !track.askedConsent && phase === 'intro'){
+    convState = 'rapport';
+    return `あ、英検協会様ですね。はい、${p.name}です。教室長をしております。どのようなご用件でしょうか？`;
+  }
+
+  // After consent given
+  if(phase === 'intro' || phase === 'rapport'){
+    convState = 'pitch';
+  }
+
+  // Policy mention → positive reaction
+  if(track.mentionedPolicy && !track.explained67){
+    positiveSignalCount++;
+    return `本部からそういう方針が出ているんですね。それは知りませんでした。詳しく聞かせていただけますか？`;
+  }
+
+  // 6・7 explained
+  if(track.explained67 && !track.explainedPartner){
+    positiveSignalCount++;
+    return `6級・7級ですか。小学生にも段階的に英検を使えるのはいいですね。うちの生徒にも合いそうです。他に何かありますか？`;
+  }
+
+  // Partner explained
+  if(track.explainedPartner && !track.triedEmail){
+    positiveSignalCount++;
+    convState = 'email';
+    return `パートナー制度、面白そうですね。詳しい資料などはありますか？`;
+  }
+
+  // Email requested
+  if(track.triedEmail && !emailGiven){
+    emailGiven = true;
+    track.gotEmail = true;
+    convState = 'decision';
+    return `もちろんです。メールアドレスは suzuki@${chain === 'kumon' ? 'kumon-xxx' : 'meiko-xxx'}.jp です。資料、楽しみにしております。`;
+  }
+
+  // Next contact
+  if(track.triedNextContact && !nextContactGiven){
+    nextContactGiven = true;
+    track.gotNextContact = true;
+    return `英語担当の副教室長の田村もいますよ。電話番号かメールをお伝えしましょうか？`;
+  }
+
+  // Decision process
+  if(track.triedDecision && !decisionGiven){
+    decisionGiven = true;
+    track.gotDecision = true;
+    return `うちは私が判断できますが、費用が発生するものは本部に報告します。今回は費用ゼロとのことで、私の裁量で進められそうです。`;
+  }
+
+  // Closing
+  if(track.properClose){
+    return `こちらこそありがとうございました。資料、お待ちしております。`;
+  }
+
+  // Chain fact used
+  if(track.usedChainFact){
+    positiveSignalCount++;
+    return `そうなんですね、知らなかったです。本部もその辺を踏まえて推奨しているんでしょうか。`;
+  }
+
+  // Fee mentioned
+  if(track.mentionedFee){
+    return `費用がかからないのであれば、申請するハードルも低いですね。`;
+  }
+
+  // Generic positive
+  return genericPositive();
+}
+
+function receptionFlow(t){
+  const c = ci();
+  const phase = convState;
+
+  if(!track.introduced && turnCount > 0){
+    return 'お電話ありがとうございます。どちら様でしょうか。';
+  }
+
+  if(phase === 'intro'){
+    convState = 'rapport';
+    return `英検協会様ですね。少々お待ちください……申し訳ございません、担当の者に確認してみますね。どのようなご要件でしょうか？`;
+  }
+
+  if(phase === 'rapport'){
+    convState = 'pitch';
+    if(track.mentionedPolicy){
+      return `本部からのご連絡に関するお話ということですね。少し待っていただけますか……教室長にお取り次ぎしましょうか？`;
+    }
+    return `6・7級と英検パートナー……少し専門的な話ですね。私ではわかりかねますので、教室長にお取り次ぎしましょうか？`;
+  }
+
+  // Asking to transfer
+  if(has(t,'お取り次ぎ','取り次い','教室長','担当','責任者')){
+    convState = 'transferred';
+    track.gotNextContact = true;
+    return `かしこまりました。少々お待ちください……お電話変わりました。教室長の鈴木です。先ほどの件、どのようなお話でしょうか？`;
+  }
+
+  // Email from reception
+  if(track.triedEmail && !emailGiven){
+    emailGiven = true;
+    track.gotEmail = true;
+    return `メールアドレスですか……教室の代表アドレスで、info@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp です。`;
+  }
+
+  if(phase === 'transferred'){
+    // Now they're talking to the director - use positive flow logic
+    return positiveFlow(t);
+  }
+
+  return `わかりました。少し確認してから折り返しご連絡してもよいですか？`;
+}
+
+function busyFlow(t){
+  const c = ci();
+  const phase = convState;
+
+  if(!track.introduced && turnCount > 0){
+    return 'はい、どちら様ですか？今ちょっと忙しいんですが。';
+  }
+
+  if(phase === 'intro'){
+    convState = 'rapport';
+    return `英検協会さんですか。今授業中でして、あまり時間がないんですよ。手短にお願いできますか？`;
+  }
+
+  // If asking for just a moment  
+  if(track.askedConsent && phase === 'rapport'){
+    convState = 'pitch';
+    return `……2〜3分でしたらまあいいですか。どうぞ。`;
+  }
+
+  if(phase === 'rapport'){
+    convState = 'pitch';
+    return `要件だけ簡潔に言っていただけますか？`;
+  }
+
+  // Rejection signals without mail pivot
+  if(has(t,'後で','また','今は','後日','改めて') && !track.usedMailPivot){
+    if(track.triedEmail){
+      track.usedMailPivot = true;
+      emailGiven = true;
+      track.gotEmail = true;
+      return `あーそうですね……メールなら確認できます。tanaka@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp に送ってください。`;
+    }
+    return `そうですね、今は難しいです。また改めてください。`;
+  }
+
+  // Policy mention
+  if(track.mentionedPolicy && phase === 'pitch'){
+    return `本部が言ってるんですか。それなら無視もできないですね。でも今日は時間がないので、資料かメールで送ってもらえれば。`;
+  }
+
+  // Email asked directly
+  if(track.triedEmail && !emailGiven){
+    emailGiven = true;
+    track.gotEmail = true;
+    return `……まあ、メールなら見ます。tanaka@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp です。それで、資料を送ってください。`;
+  }
+
+  // Decision asked
+  if(track.triedDecision && !decisionGiven){
+    decisionGiven = true;
+    track.gotDecision = true;
+    return `うちは私が判断しますよ。ただ本部絡みは本部にも確認します。`;
+  }
+
+  if(track.properClose){
+    return `はい、よろしくお願いします。メール待っています。`;
+  }
+
+  // Rejection without good response
+  if(rejectionCount < 2 && !track.askedReasonOnReject && has(t,'興味','必要','結構','いらない')){
+    rejectionCount++;
+    return `今はそういうのは考えていないです。忙しいので。`;
+  }
+
+  return genericBusy();
+}
+
+function cautiousFlow(t){
+  const c = ci();
+  const phase = convState;
+
+  if(!track.introduced && turnCount > 0){
+    return 'はい、どちら様でしょうか。';
+  }
+
+  if(phase === 'intro'){
+    convState = 'rapport';
+    return `英検協会様ですね。佐藤と申します。どのようなご用件ですか？`;
+  }
+
+  if(phase === 'rapport'){
+    convState = 'pitch';
+    return `なるほど。ただ私どもは新しいことを始めるときは本部に確認するようにしているんです。`;
+  }
+
+  // Policy mentioned → cautious positive
+  if(track.mentionedPolicy){
+    convState = 'email';
+    return `本部からそういう方針があるんですか？それであれば本部からも何か連絡があるかもしれませんね。一度確認してみます。`;
+  }
+
+  // Pivot to confirmation route
+  if(has(t,'本部','確認','相談') && phase === 'email'){
+    return `そうですね、確認した上で進めたいと思います。英検協会さんの連絡先を教えていただければ、確認後にこちらからご連絡します。`;
+  }
+
+  // Email asked
+  if(track.triedEmail && !emailGiven){
+    if(track.mentionedPolicy || positiveSignalCount >= 1){
+      emailGiven = true;
+      track.gotEmail = true;
+      return `わかりました。確認の上ご連絡いたします。メールアドレスは sato@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp です。`;
+    }
+    return `まだ本部への確認前なので、今すぐはちょっと……確認してからでよいですか？`;
+  }
+
+  // Good handling of "need to confirm" objection
+  if(has(t,'もちろん','理解','おっしゃる通り','自然') && has(t,'本部','確認')){
+    track.handledRejection = true;
+    convState = 'email';
+    positiveSignalCount++;
+    if(track.triedNextContact && !nextContactGiven){
+      nextContactGiven = true;
+      track.gotNextContact = true;
+      return `そう言っていただけると助かります。本部担当は山本と申します。電話番号は 03-XXXX-XXXX です。私のメールアドレスもお伝えしますね。sato@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp です。`;
+    }
+    return `そう言っていただけると助かります。では本部確認後にご連絡しますね。一応私のメールアドレスをお伝えしましょうか？`;
+  }
+
+  // Decision asked
+  if(track.triedDecision && !decisionGiven){
+    decisionGiven = true;
+    track.gotDecision = true;
+    return `うちは教室長の私と本部が共同で判断します。費用のかかるものは本部承認が必要ですが、申請だけなら私の裁量でできると思います。`;
+  }
+
+  if(track.properClose){
+    return `ありがとうございました。ご連絡お待ちしております。`;
+  }
+
+  return genericCautious();
+}
+
+function hostileFlow(t){
+  const phase = convState;
+  const c = ci();
+
+  if(phase === 'start' || (phase === 'intro' && turnCount === 0)){
+    return `はい、高橋です。`;
+  }
+
+  // Check if they asked reason for rejection
+  if(track.askedReasonOnReject && rejectionCount >= 1){
+    track.handledRejection = true;
+    rejectionCount++;
+    convState = 'softened';
+    return `うちは算数・国語メインなんですよ。英語はもともとそんなに力入れてないし、英検も今はやってないです。`;
+  }
+
+  // Good mail pivot after softening
+  if(convState === 'softened' && track.triedEmail){
+    emailGiven = true;
+    track.gotEmail = true;
+    return `まあ……メールだけなら。takahashi@${chain === 'kumon' ? 'kumon-xxx':'meiko-xxx'}.jp です。読むかどうかはわかりませんが。`;
+  }
+
+  // Policy mention after softening
+  if(convState === 'softened' && track.mentionedPolicy){
+    convState = 'email';
+    return `本部がそう言ってるんですか……それは知らなかったな。まあ一度資料を見てみますか。`;
+  }
+
+  // Direct email ask without warming up
+  if(track.triedEmail && !track.askedReasonOnReject && rejectionCount >= 1){
+    return `いや、結構です。うちには必要ないので。`;
+  }
+
+  // First intro
+  if(track.introduced && phase === 'intro'){
+    convState = 'intro2';
+    rejectionCount = 1;
+    return `英検協会さんですか。うちは今そういうのは必要ないですよ。`;
+  }
+
+  if(phase === 'intro2'){
+    convState = 'rejected';
+    rejectionCount++;
+    return `いや、今は検討していないです。また機会があれば。`;
+  }
+
+  if(phase === 'rejected'){
+    rejectionCount++;
+    if(track.askedReasonOnReject){ return hostileFlow(t); } // handle above
+    return `本当に今は結構です。他にお客さんもいますので。`;
+  }
+
+  return `はい、それでは失礼します。`;
+}
+
+// =============================================
+//  GENERIC FALLBACK RESPONSES
+// =============================================
+function genericPositive(){
+  const pool = [
+    'なるほど、もう少し詳しく教えていただけますか？',
+    'そうなんですね。うちの生徒にとってもメリットがありそうですか？',
+    'それは興味深いですね。続けてください。',
+    'わかりました。その点について資料はありますか？',
+    'ふむふむ、費用面はどうなりますか？',
+  ];
+  return pool[turnCount % pool.length];
+}
+
+function genericBusy(){
+  const pool = [
+    'なるほど。手短にまとめてもらえますか？',
+    '今日は時間がないので、要点だけ教えてください。',
+    'わかりました。それで、具体的に私に何をしてほしいんですか？',
+    '…資料があればメールで送ってもらえますか？',
+  ];
+  return pool[turnCount % pool.length];
+}
+
+function genericCautious(){
+  const pool = [
+    'なるほど。本部に確認してから判断したいと思います。',
+    'その点は少し検討させてください。',
+    '資料を送っていただければ確認します。',
+    '費用はかからないということで、申請自体は考えられますね。',
+  ];
+  return pool[turnCount % pool.length];
+}
+
+// =============================================
+//  SCORING ENGINE
+// =============================================
+function calcScores(){
+  // A: 知識チェック (10点)
+  let a = 0;
+  if(track.explained67) a += 4;
+  if(track.explainedPartner) a += 3;
+  if(track.mentionedFee) a += 2;
+  if(track.usedChainFact) a += 1;
+  a = Math.min(10, a);
+
+  // B: スクリプト (20点)
+  let b = 0;
+  if(track.introduced) b += 4;
+  if(track.askedConsent) b += 3;
+  if(track.askedName) b += 2;
+  if(track.mentionedPolicy) b += 4;
+  if(track.triedEmail) b += 5;
+  if(track.usedMailPivot) b += 2;
+  b = Math.min(20, b);
+
+  // C: 遂行 (40点)
+  let c = 0;
+  if(track.introduced) c += 3;
+  if(track.askedConsent) c += 2;
+  if(track.askedName) c += 2;
+  if(track.mentionedPolicy) c += 3;
+  if(track.explained67) c += 3;
+  if(track.explainedPartner) c += 3;
+  if(track.triedEmail) c += 4;
+  if(track.handledRejection) c += 4;
+  if(track.usedMailPivot) c += 3;
+  if(track.triedNextContact) c += 3;
+  if(track.triedDecision) c += 3;
+  if(track.properClose) c += 3;
+  if(track.askedReasonOnReject && rejectionCount > 0) c += 3;
+  if(turnCount >= 4) c += 1; // stayed in conversation
+  c = Math.min(40, c);
+
+  // D: ゴール達成 (30点)
+  let d = 0;
+  if(track.introduced || track.explained67) d += 5; // goal A (reaction confirmed)
+  if(track.gotEmail) d += 15; // goal B ★
+  if(track.gotNextContact) d += 5; // goal C
+  if(track.gotDecision) d += 5; // goal D
+  d = Math.min(30, d);
+
+  // Penalty: if tried email but didn't get it, cap at 60
+  let total = a + b + c + d;
+  if(track.triedEmail && !track.gotEmail) total = Math.min(total, 68);
+  if(!track.triedEmail) total = Math.min(total, 55); // never even tried email
+
+  total = Math.min(100, total);
+
+  return { a, b, c, d, total,
+    goalA: track.introduced || track.explained67,
+    goalB: track.gotEmail,
+    goalC: track.gotNextContact,
+    goalD: track.gotDecision };
+}
+
+function buildFeedback(scores){
+  const goods = [], improves = [];
+
+  if(track.introduced) goods.push('英検協会として自己紹介できていました');
+  if(track.askedConsent) goods.push('話し始める前に相手の合意を確認できています');
+  if(track.mentionedPolicy) goods.push('本部方針を活用して信頼感を高めていました');
+  if(track.explained67) goods.push('6・7級の基本情報を説明できていました');
+  if(track.triedEmail && scores.goalB) goods.push('メールアドレスの取得に成功しました（最重要ゴール達成）');
+  if(track.handledRejection) goods.push('拒否に対して理由を探り、適切に対処しました');
+  if(track.usedMailPivot) goods.push('「後でいい」をメール転換するフレーズが使えていました');
+  if(track.triedDecision) goods.push('意思決定プロセスのヒアリングを試みていました');
+  if(track.usedChainFact) goods.push('チェーン固有のファクトを活用していました');
+
+  if(!track.introduced) improves.push('最初に「英検協会」と名乗ることを忘れないようにしましょう');
+  if(!track.askedConsent) improves.push('話す前に「2〜3分よろしいですか」と合意を取りましょう');
+  if(!track.mentionedPolicy) improves.push('本部方針（公文/明光の推奨方針）を早めに伝えることで話を聞いてもらいやすくなります');
+  if(!track.triedEmail) improves.push('メールアドレスの取得を試みていません。「資料をメールで…」の一言を必ず入れましょう');
+  if(track.triedEmail && !scores.goalB) improves.push('メールアドレスを聞きましたが取得できませんでした。アプローチ（本部方針の提示、費用無料の説明）をもっと早い段階で行いましょう');
+  if(!track.explainedPartner) improves.push('英検パートナー制度の説明ができていませんでした');
+  if(!track.properClose) improves.push('クロージングの一言（ありがとうございました、資料をお送りします）を忘れないようにしましょう');
+  if(rejectionCount > 0 && !track.askedReasonOnReject) improves.push('拒否されたときに「どのような点でご不要と感じていらっしゃいますか？」と理由を確認してみましょう');
+
+  const goodStr = goods.length > 0
+    ? goods.slice(0,3).join('\n')
+    : '今回は基本的な自己紹介と説明から始めてみましょう';
+
+  const improveStr = improves.length > 0
+    ? improves.slice(0,3).join('\n')
+    : '全体的によくできています！さらに違うシナリオで練習しましょう';
+
+  let next = '';
+  if(!track.triedEmail) next = 'まず「メールアドレスをお教えいただけますか？」のフレーズを必ず使ってみましょう';
+  else if(!scores.goalB) next = '本部方針を先に伝えてから、メールアドレスを聞くタイミングをもう少し早めてみましょう';
+  else if(!track.triedDecision) next = '次は意思決定者とプロセスのヒアリングに挑戦してみましょう';
+  else if(scores.total < 90) next = '「即拒否」シナリオで拒否対処の練習をしてみましょう';
+  else next = '全シナリオで90点以上を目指しましょう！';
+
+  const judgment = scores.total >= 90 ? '卒業' : scores.total >= 75 ? '条件付き卒業' : scores.total >= 60 ? '再練習' : '教科書読み直し';
+  return { goodStr, improveStr, next, judgment };
+}
+
+// =============================================
+//  UI FUNCTIONS
+// =============================================
+function addMsg(role, text, type=''){
+  const body = document.getElementById('chat-body');
+  const div = document.createElement('div');
+  if(type==='sys'||type==='eval'){
+    div.className='msg';
+    div.innerHTML=`<div class="bubble ${type}">${text.replace(/\n/g,'<br>')}</div>`;
+  } else {
+    div.className='msg'+(role==='user'?' user':'');
+    const avatarTxt = role==='user'?'A':'塾';
+    const cls = role==='user'?'user':'ai';
+    div.innerHTML=`<div class="av ${cls}">${avatarTxt}</div><div class="bubble ${cls}">${text.replace(/\n/g,'<br>')}</div>`;
+  }
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function addTyping(){
+  const body = document.getElementById('chat-body');
+  const div = document.createElement('div');
+  div.id='typing-ind'; div.className='msg';
+  div.innerHTML=`<div class="av ai">塾</div><div class="bubble ai"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  body.appendChild(div); body.scrollTop = body.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typing-ind'); if(t)t.remove(); }
+
+function setStatus(state, text){
+  document.getElementById('sdot').className='sdot '+state;
+  document.getElementById('stext').textContent=text;
+}
+
+function updateChips(){
+  const def = (id, on) => {
+    const el = document.getElementById('chip-'+id);
+    el.className = 'chip '+(on?'on':'off');
+  };
+  def('a', track.introduced||track.explained67);
+  def('b', track.gotEmail);
+  def('c', track.gotNextContact);
+  def('d', track.gotDecision);
+}
+
+function setChain(c){
+  chain=c;
+  document.getElementById('btn-kumon').className='chain-btn'+(c==='kumon'?' active kumon':'');
+  document.getElementById('btn-meiko').className='chain-btn'+(c==='meiko'?' active meiko':'');
+}
+
+function setScenario(idx){
+  scenarioIdx=idx;
+  document.querySelectorAll('.sc-btn').forEach((b,i)=>b.className='sc-btn'+(i===idx?' active':''));
+}
+
+function resetTrack(){
+  track = { introduced:false, askedConsent:false, askedName:false, mentionedPolicy:false,
+    explained67:false, explainedPartner:false, triedEmail:false, gotEmail:false,
+    triedNextContact:false, gotNextContact:false, triedDecision:false, gotDecision:false,
+    handledRejection:false, usedMailPivot:false, mentionedFee:false, usedChainFact:false,
+    properClose:false, askedReasonOnReject:false };
+  convState='start'; rejectionCount=0; emailGiven=false; nextContactGiven=false;
+  decisionGiven=false; positiveSignalCount=0; agentApproachQuality=0;
+}
+
+function startSession(){
+  resetTrack();
+  turnCount = 0;
+  sessionActive = true;
+  document.getElementById('result-panel').className='result-panel';
+  document.getElementById('chat-body').innerHTML='';
+  document.getElementById('user-input').disabled=false;
+  document.getElementById('send-btn').disabled=false;
+  document.getElementById('hint-btn').disabled=false;
+  document.getElementById('eval-btn').disabled=false;
+  document.getElementById('hint-bar').className='hint-bar';
+  updateChips();
+
+  setStatus('active', '通話中…');
+
+  // Trigger opening
+  setTimeout(()=>{
+    const openResp = getResponse('（電話が鳴っています）');
+    addMsg('ai', openResp);
+    setStatus('ready', `【${personas[scenarioIdx].name} ${personas[scenarioIdx].title}】通話中 ─ ${chainInfo[chain].name}`);
+  }, 400);
+}
+
+function sendMsg(){
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if(!text || !sessionActive) return;
+  input.value='';
+  input.disabled=true;
+  document.getElementById('send-btn').disabled=true;
+  document.getElementById('hint-bar').className='hint-bar';
+
+  addMsg('user', text);
+  turnCount++;
+
+  setStatus('active','相手が考えています…');
+  addTyping();
+
+  // Simulate thinking delay
+  const delay = 600 + Math.random()*600;
+  setTimeout(()=>{
+    removeTyping();
+    const resp = getResponse(text);
+    addMsg('ai', resp);
+    updateChips();
+    setStatus('ready', `【${personas[scenarioIdx].name} ${personas[scenarioIdx].title}】通話中`);
+    input.disabled=false;
+    document.getElementById('send-btn').disabled=false;
+    input.focus();
+  }, delay);
+}
+
+function evaluate(){
+  if(turnCount < 3){
+    addMsg('','もう少し会話を続けてから評価してください（最低3発言）','sys');
+    return;
+  }
+  sessionCount++;
+  document.getElementById('session-count').textContent=`練習回数：${sessionCount}回`;
+
+  const scores = calcScores();
+  const fb = buildFeedback(scores);
+
+  bestTotal = Math.max(bestTotal, scores.total);
+
+  // Update score displays
+  document.getElementById('score-a').textContent=scores.a;
+  document.getElementById('score-b').textContent=scores.b;
+  document.getElementById('score-c').textContent=scores.c;
+  document.getElementById('score-d').textContent=scores.d;
+
+  // Progress
+  const pct = Math.min(scores.total/90*100, 100);
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-text').textContent=`${scores.total} / 90点`;
+
+  // Badge
+  const badge = document.getElementById('grad-badge');
+  if(fb.judgment==='卒業'){ badge.textContent='🎓 卒業！'; badge.style.background='rgba(39,174,96,.35)'; }
+  else if(fb.judgment==='条件付き卒業'){ badge.textContent='⚠️ 条件付き'; badge.style.background='rgba(232,162,26,.35)'; }
+  else { badge.textContent='🎓 未卒業'; badge.style.background='rgba(255,255,255,.18)'; }
+
+  // Chat summary
+  const goalLine = [
+    scores.goalA?'✅ A':'❌ A',
+    scores.goalB?'✅ B（メール）':'❌ B（メール）',
+    scores.goalC?'✅ C':'❌ C',
+    scores.goalD?'✅ D':'❌ D',
+  ].join('　');
+  addMsg('',`【評価】合計 ${scores.total}点 / ${fb.judgment}\n${goalLine}`,'eval');
+
+  // Result panel
+  const jc = fb.judgment==='卒業'?'grad':fb.judgment==='条件付き卒業'?'cond':'retry';
+  const vc = scores.total>=90?'pass':scores.total>=75?'warn':'fail';
+  const emojiH = fb.judgment==='卒業'?'🎓 卒業！業務着手OK！':fb.judgment==='条件付き卒業'?'⚠️ 条件付き卒業':fb.judgment==='再練習'?'🔄 再練習が必要':'📚 教科書を読み直しましょう';
+  const colorH = fb.judgment==='卒業'?'#27ae60':fb.judgment==='条件付き卒業'?'#e8a21a':'#e74c3c';
+  const penaltyNote = !scores.goalB && track.triedEmail ? '⚠️ ゴールB未達成のため上限ペナルティあり' : !track.triedEmail ? '⚠️ メールアドレスを聞いていないため上限制限あり' : '';
+
+  const panel = document.getElementById('result-panel');
+  panel.innerHTML=`
+    <h2>📊 評価レポート</h2>
+    <div class="result-grid">
+      <div class="result-item"><div class="rlabel">知識チェック (A)</div><div class="rval ${vc}">${scores.a}<span style="font-size:12px;font-weight:400">/10点</span></div></div>
+      <div class="result-item"><div class="rlabel">スクリプト (B)</div><div class="rval ${vc}">${scores.b}<span style="font-size:12px;font-weight:400">/20点</span></div></div>
+      <div class="result-item"><div class="rlabel">遂行 (C)</div><div class="rval ${vc}">${scores.c}<span style="font-size:12px;font-weight:400">/40点</span></div></div>
+      <div class="result-item"><div class="rlabel">ゴール達成 (D)</div><div class="rval ${vc}">${scores.d}<span style="font-size:12px;font-weight:400">/30点</span></div></div>
+    </div>
+    <div class="judgment-box ${jc}">
+      <h3 style="color:${colorH}">${emojiH}</h3>
+      <p style="font-size:13px;color:#444;margin-top:4px">合計 <b>${scores.total}点</b>／100点　${penaltyNote}</p>
+    </div>
+    <div class="fb-section">
+      <div class="fb-label" style="color:#27ae60">✅ 良かった点</div>
+      <div class="fb-text" style="border-left:3px solid #27ae60">${fb.goodStr}</div>
+    </div>
+    <div class="fb-section" style="margin-top:8px">
+      <div class="fb-label" style="color:#e74c3c">⚠️ 改善点</div>
+      <div class="fb-text" style="border-left:3px solid #e74c3c">${fb.improveStr}</div>
+    </div>
+    <div class="fb-section" style="margin-top:8px">
+      <div class="fb-label" style="color:#1F497D">📌 次回意識すること</div>
+      <div class="fb-text" style="border-left:3px solid #1F497D">${fb.next}</div>
+    </div>`;
+  panel.className='result-panel show';
+  panel.scrollIntoView({behavior:'smooth'});
+}
+
+function showHint(){
+  const hints = {
+    notIntroduced: '最初に「英検協会の○○と申します」と名乗ってみましょう',
+    noConsent: '「2〜3分よろしいでしょうか？」と聞く一言を入れてみましょう',
+    noPolicy: `「${chainInfo[chain].name}様の本部より、小学生に6・7級の取得を推奨するとの方針が出ております」と伝えてみましょう`,
+    no67: '6・7級（小学生向け新設級、CBT形式、6級1,500円・7級1,000円）を説明してみましょう',
+    noPartner: '英検パートナー塾制度（申請費用無料、特典5つ）を簡単に紹介してみましょう',
+    noEmail: '「詳しい資料をメールでお送りしたいのですが、メールアドレスをお教えいただけますか？」と聞いてみましょう',
+    noDecision: '「このようなご提案はどなたがご判断されますか？」と聞いてみましょう',
+    noClose: '「本日はありがとうございました。資料をお送りします」とクロージングしましょう',
+    rejected: '「差し支えなければ、どのような点でご不要と感じていらっしゃいますか？」と理由を聞いてみましょう',
+    general: '相手の発言をよく聞いて、次のステップ（メールアドレス取得）に向けて話を進めましょう',
+  };
+
+  let hint = hints.general;
+  if(!track.introduced) hint = hints.notIntroduced;
+  else if(!track.askedConsent && turnCount < 3) hint = hints.noConsent;
+  else if(!track.mentionedPolicy) hint = hints.noPolicy;
+  else if(!track.explained67) hint = hints.no67;
+  else if(!track.explainedPartner) hint = hints.noPartner;
+  else if(!track.triedEmail) hint = hints.noEmail;
+  else if(rejectionCount > 0 && !track.askedReasonOnReject) hint = hints.rejected;
+  else if(!track.triedDecision) hint = hints.noDecision;
+  else if(!track.properClose) hint = hints.noClose;
+
+  const bar = document.getElementById('hint-bar');
+  bar.innerHTML=`<b>💡 ヒント：</b>${hint}`;
+  bar.className='hint-bar show';
+}
+
+// Enter key to send
+document.getElementById('user-input').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey){
+    e.preventDefault();
+    if(!document.getElementById('send-btn').disabled) sendMsg();
+  }
+});
+</script>
+</body>
+</html>
